@@ -1,84 +1,10 @@
-<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>Shaka Widevine HLS Demo</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.3.1/shaka-player.compiled.js"></script>
-</head>
-<body>
-  <video id="video" width="720" controls autoplay></video>
-  <script>
-    (async () => {
-      // Replace with your URLs
-      const MANIFEST_URL = 'https://qp-pldt-live-bpk-02-prod.akamaized.net/bpk-tv/oneph_sd/default/index.mpd';
-      const LICENSE_URL  = '92834ab4a7e1499b90886c5d49220e46:a7108d9a6cfcc1b7939eb111daf09ab3';
-      const AUTH_TOKEN   = 'Bearer eyJ...'; // optional token
+const player = new shaka.Player(video);
 
-      // Polyfill (if needed)
-      if (!shaka.Player.isBrowserSupported()) {
-        alert('Browser not supported by Shaka Player.');
-        return;
-      }
-
-      const video = document.getElementById('video');
-      const player = new shaka.Player(video);
-
-      // Optional: verbose logs for debugging
-      shaka.log.setLevel(shaka.log.Level.INFO);
-
-      // Configure DRM servers
-      player.configure({
-        drm: {
-          servers: {
-            'com.widevine.alpha': LICENSE_URL
-          },
-          // optional advanced settings:
-          advanced: {
-            'com.widevine.alpha': {
-              // e.g. set persistent state, serverCertificate (if required)
-            }
-          }
-        },
-        streaming: {
-          rebufferingGoal: 2,     // seconds
-          bufferingGoal: 30
-        }
-      });
-
-      // Add request filter to inject headers for license or manifest requests
-      player.getNetworkingEngine().registerRequestFilter((type, request) => {
-        // type is a number; we can check request.uris or request.headers
-        // For license requests, the request.uri will match LICENSE_URL
-        if (request.uris && request.uris[0] && request.uris[0].startsWith(LICENSE_URL)) {
-          // Add Authorization header if needed
-          request.headers['Authorization'] = AUTH_TOKEN;
-          // Add any other headers license server requires:
-          request.headers['X-Client-Id'] = 'my-web-client';
-          // If license server expects JSON body or specific format, handle later in response filter
-        }
-        // Example: add CORS or referer headers if needed (note: browsers may reject some header manipulations)
-      });
-
-      // Optional: modify license request body / response (advanced)
-      player.getNetworkingEngine().registerResponseFilter((type, response) => {
-        // inspect responses for debugging
-        // console.log('response', type, response);
-      });
-
-      // Error handling
-      player.addEventListener('error', (e) => {
-        console.error('Shaka error', e.detail);
-        alert('Playback error: ' + e.detail?.message);
-      });
-
-      try {
-        await player.load(MANIFEST_URL);
-        console.log('Loaded!');
-      } catch (err) {
-        console.error('Failed to load manifest', err);
-      }
-    })();
-  </script>
-</body>
-</html>
-
+player.configure({
+  drm: {
+    servers: {
+      "com.widevine.alpha": "https://mc-h74zm2yvk9.bunny.run/license"
+    }
+  }
+});
+await player.load("https://mc-h74zm2yvk9.bunny.run/27/dopamine/manifest.mpd");
